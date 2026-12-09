@@ -34,14 +34,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
 
-static ALT_WHEEL: AtomicBool = AtomicBool::new(true);
-static ALT_ARROWS: AtomicBool = AtomicBool::new(true);
-static ALT_DIGITS: AtomicBool = AtomicBool::new(true);
-static DRAG_MOVE: AtomicBool = AtomicBool::new(true);
-static DRAG_RESIZE: AtomicBool = AtomicBool::new(true);
-static SNAP_SCREEN: AtomicBool = AtomicBool::new(true);
-static SNAP_WINDOW: AtomicBool = AtomicBool::new(true);
-static ANIMATE: AtomicBool = AtomicBool::new(true);
+static ALT_WHEEL: AtomicBool = AtomicBool::new(false);
+static ALT_ARROWS: AtomicBool = AtomicBool::new(false);
+static ALT_DIGITS: AtomicBool = AtomicBool::new(false);
+static DRAG_MOVE: AtomicBool = AtomicBool::new(false);
+static DRAG_RESIZE: AtomicBool = AtomicBool::new(false);
+static SNAP_SCREEN: AtomicBool = AtomicBool::new(false);
+static SNAP_WINDOW: AtomicBool = AtomicBool::new(false);
+static ANIMATE: AtomicBool = AtomicBool::new(false);
 static INSTALLED: OnceLock<()> = OnceLock::new();
 static MOTION: AtomicU64 = AtomicU64::new(0);
 

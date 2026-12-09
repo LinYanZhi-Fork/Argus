@@ -234,14 +234,14 @@ pub struct WindowOptions {
 impl Default for WindowOptions {
     fn default() -> Self {
         Self {
-            alt_wheel: true,
-            alt_arrows: true,
-            alt_digits: true,
-            drag_move: true,
-            drag_resize: true,
-            snap_screen: true,
-            snap_window: true,
-            animate: true,
+            alt_wheel: false,
+            alt_arrows: false,
+            alt_digits: false,
+            drag_move: false,
+            drag_resize: false,
+            snap_screen: false,
+            snap_window: false,
+            animate: false,
         }
     }
 }
@@ -558,28 +558,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn window_options_start_on_and_round_trip() {
+    fn window_options_start_off_and_round_trip() {
         let mut options = WindowOptions::default();
-        assert!(options.get(WindowOption::AltWheel));
-        options.set(WindowOption::AltWheel, false);
         assert!(!options.get(WindowOption::AltWheel));
-        assert!(options.get(WindowOption::DragMove));
-        assert!(options.get(WindowOption::DragResize));
-        assert!(options.get(WindowOption::SnapScreen));
-        assert!(options.get(WindowOption::SnapWindow));
+        options.set(WindowOption::AltWheel, true);
+        assert!(options.get(WindowOption::AltWheel));
+        assert!(!options.get(WindowOption::DragMove));
+        assert!(!options.get(WindowOption::DragResize));
+        assert!(!options.get(WindowOption::SnapScreen));
+        assert!(!options.get(WindowOption::SnapWindow));
         let json = serde_json::to_value(options).unwrap();
-        assert_eq!(json["altWheel"], false);
+        assert_eq!(json["altWheel"], true);
         let read: WindowOptions =
             serde_json::from_value(serde_json::json!({"animate": false})).unwrap();
         assert!(!read.animate);
-        assert!(read.alt_wheel);
-        assert!(read.drag_move);
-        assert!(read.snap_screen);
-        assert!(read.snap_window);
+        assert!(!read.alt_wheel);
+        assert!(!read.drag_move);
+        assert!(!read.snap_screen);
+        assert!(!read.snap_window);
         let legacy: WindowOptions =
-            serde_json::from_value(serde_json::json!({"dragSnap": false})).unwrap();
-        assert!(!legacy.snap_screen);
-        assert!(legacy.snap_window);
+            serde_json::from_value(serde_json::json!({"dragSnap": true})).unwrap();
+        assert!(legacy.snap_screen);
+        assert!(!legacy.snap_window);
     }
 
     #[test]
