@@ -181,6 +181,8 @@ pub fn set_window_option(
     enabled: bool,
 ) -> Result<SettingsView, String> {
     app_commands::set_window_option(app.settings(), option, enabled)?;
+    #[cfg(target_os = "windows")]
+    crate::window_manager::apply(app.settings().get().window);
     Ok(settings_view(app))
 }
 

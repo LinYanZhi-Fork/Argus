@@ -43,6 +43,7 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
             crate::window_motion::install(hwnd, crate::shell::resync_visibility);
             crate::activation::install(hwnd);
             if !options.test {
+                crate::window_manager::install(host.settings().get().window);
                 crate::window_picker::install(host, hwnd);
             }
         }

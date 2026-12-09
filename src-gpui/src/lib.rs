@@ -38,6 +38,8 @@ mod updater;
 mod window_motion;
 mod window_picker;
 mod window_state;
+#[cfg(target_os = "windows")]
+mod window_manager;
 
 include!(concat!(env!("OUT_DIR"), "/taskmgr-assets.rs"));
 
