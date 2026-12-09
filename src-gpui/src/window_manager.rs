@@ -93,12 +93,12 @@ unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) 
                         scale_foreground(if delta > 0 { 1.1 } else { 0.9 });
                     }
                 }
-                WM_LBUTTONDOWN if alt_down() && DRAG_SNAP.load(Ordering::Relaxed) => {
+                WM_LBUTTONDOWN if alt_down() => {
                     if begin_drag(mouse.pt, false) {
                         return LRESULT(1);
                     }
                 }
-                WM_RBUTTONDOWN if alt_down() && DRAG_SNAP.load(Ordering::Relaxed) => {
+                WM_RBUTTONDOWN if alt_down() => {
                     if begin_drag(mouse.pt, true) {
                         return LRESULT(1);
                     }
@@ -453,9 +453,10 @@ fn update_drag(point: POINT) {
     let dy = point.y - drag.start_y;
     let (left, top, right, bottom) = drag.frame;
     if drag.resize == 0 {
-        let work = work_area(hwnd);
         let (mut x, mut y) = (left + dx, top + dy);
-        if let Some(work) = work {
+        if DRAG_SNAP.load(Ordering::Relaxed)
+            && let Some(work) = work_area(hwnd)
+        {
             x = snap_axis(x, right - left, work.left, work.right);
             y = snap_axis(y, bottom - top, work.top, work.bottom);
         }
