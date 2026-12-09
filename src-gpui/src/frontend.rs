@@ -633,6 +633,7 @@ impl Desktop {
                 components_rail: Default::default(),
                 about_scroll: ScrollHandle::new(),
                 windows_scroll: ScrollHandle::new(),
+                windows_snap_open: false,
                 focus: cx.focus_handle(),
                 widget_focus: Default::default(),
                 drag: None,

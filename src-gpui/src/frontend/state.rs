@@ -228,6 +228,7 @@ pub(in crate::frontend) struct NavigationChromeState {
     pub components_rail: pages::section_rail::SectionRail,
     pub about_scroll: ScrollHandle,
     pub windows_scroll: ScrollHandle,
+    pub windows_snap_open: bool,
     pub focus: FocusHandle,
     pub widget_focus: RefCell<HashMap<SharedString, FocusHandle>>,
     pub drag: Option<(String, Point<Pixels>, f32)>,

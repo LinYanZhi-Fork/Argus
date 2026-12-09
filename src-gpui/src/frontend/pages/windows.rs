@@ -1,7 +1,7 @@
 //! The Windows page: switches for the window manager.
 //!
 //! The controls save through the host's settings, beside Argus's own
-//! settings; the hooks they will drive are wired up in a later step.
+//! settings; the hooks they drive live in `window_manager`.
 
 use super::*;
 
@@ -14,18 +14,23 @@ impl Desktop {
         let options = self.host.settings().get().window;
         let mut cards = div().flex().flex_col().gap_2();
         for control in CONTROLS {
-            let value = options.get(control.option);
-            let title = label(control.title);
-            let needs_drag = matches!(
+            if matches!(
                 control.option,
-                crate::settings::WindowOption::SnapScreen | crate::settings::WindowOption::SnapWindow
-            ) && !options.drag_move;
-            let note = needs_drag.then(|| label("shell.window.snapNeedsDrag").into_any_element());
+                crate::settings::WindowOption::SnapScreen
+                    | crate::settings::WindowOption::SnapWindow
+            ) {
+                continue;
+            }
+            if control.option == crate::settings::WindowOption::DragMove {
+                cards = cards.child(self.drag_move_card(options, window, cx));
+                continue;
+            }
+            let title = label(control.title);
             let toggle = self.toggle(
                 control.id,
                 title.clone(),
-                value,
-                needs_drag,
+                options.get(control.option),
+                false,
                 move |this, on, window, cx| {
                     this.request(
                         crate::app_command::AppCommand::SetWindowOption {
@@ -41,16 +46,11 @@ impl Desktop {
                 window,
                 cx,
             );
-            let toggle = if needs_drag {
-                div().opacity(0.45).child(toggle).into_any_element()
-            } else {
-                toggle
-            };
             cards = cards.child(self.setting(
                 control.id,
                 self.glyph(control.icon),
                 title,
-                note,
+                None,
                 None,
                 vec![toggle],
             ));
@@ -89,6 +89,144 @@ impl Desktop {
                     ),
             )
             .into_any_element()
+    }
+
+    /// Alt+left drag, with the two snapping switches as its expandable
+    /// sub-configuration: they cannot do anything without the drag switch.
+    fn drag_move_card(
+        &self,
+        options: crate::settings::WindowOptions,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let p = self.nav.palette;
+        let open = self.nav.windows_snap_open;
+        let chevron = div()
+            .id("window-drag-move-expand")
+            .flex()
+            .items_center()
+            .justify_center()
+            .size(px(24.))
+            .rounded(px(6.))
+            .cursor_pointer()
+            .child(
+                icon(if open { "ChevronDown" } else { "ChevronRight" }, p.muted)
+                    .size(px(14.)),
+            )
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.nav.windows_snap_open = !this.nav.windows_snap_open;
+                cx.notify();
+            }))
+            .child(crate::frontend::layout::anchor_probe(
+                "window-drag-move-expand",
+                self.nav.anchors.clone(),
+            ))
+            .into_any_element();
+        let toggle = self.toggle(
+            "window-drag-move",
+            label("shell.window.dragMove"),
+            options.drag_move,
+            false,
+            |this, on, window, cx| {
+                this.request(
+                    crate::app_command::AppCommand::SetWindowOption {
+                        option: crate::settings::WindowOption::DragMove,
+                        enabled: on,
+                    },
+                    Some(Answer::Settings),
+                    crate::app_command::RequestMeta::default(),
+                    window,
+                    cx,
+                );
+            },
+            window,
+            cx,
+        );
+        let note = (!options.drag_move)
+            .then(|| label("shell.window.snapNeedsDrag").into_any_element());
+        let body = open.then(|| self.snap_body(options, window, cx));
+        self.setting_card(
+            "window-drag-move",
+            self.glyph("MouseMoveIcon"),
+            label("shell.window.dragMove"),
+            note,
+            None,
+            vec![chevron, toggle],
+            body,
+        )
+    }
+
+    /// The two snapping rows inside the Alt+left drag card.
+    fn snap_body(
+        &self,
+        options: crate::settings::WindowOptions,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut body = div().flex().flex_col().pt(px(2.));
+        for (index, (id, icon_name, title)) in [
+            (
+                "window-snap-screen",
+                "DisplayIcon",
+                "shell.window.snapScreen",
+            ),
+            ("window-snap-window", "AppIcon", "shell.window.snapWindow"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let option = if index == 0 {
+                crate::settings::WindowOption::SnapScreen
+            } else {
+                crate::settings::WindowOption::SnapWindow
+            };
+            let disabled = !options.drag_move;
+            let toggle = self.toggle(
+                id,
+                label(title),
+                options.get(option),
+                disabled,
+                move |this, on, window, cx| {
+                    this.request(
+                        crate::app_command::AppCommand::SetWindowOption {
+                            option,
+                            enabled: on,
+                        },
+                        Some(Answer::Settings),
+                        crate::app_command::RequestMeta::default(),
+                        window,
+                        cx,
+                    );
+                },
+                window,
+                cx,
+            );
+            let toggle = if disabled {
+                div().opacity(0.45).child(toggle).into_any_element()
+            } else {
+                toggle
+            };
+            let row = div()
+                .flex()
+                .items_center()
+                .gap_3()
+                .min_h(px(34.))
+                .when(index > 0, |row| {
+                    row.border_t_1()
+                        .border_color(self.nav.palette.stroke.opacity(0.35))
+                })
+                .child(icon(icon_name, self.nav.palette.muted).size(px(16.)))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_size(theme::font(13.))
+                        .child(label(title)),
+                )
+                .child(toggle);
+            body = body.child(row);
+        }
+        body.into_any_element()
     }
 }
 
