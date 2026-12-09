@@ -24,10 +24,10 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GA_ROOT, GetAncestor, GetClassNameW, GetForegroundWindow, GetMessageW,
-    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsZoomed, KBDLLHOOKSTRUCT, MSG,
-    MSLLHOOKSTRUCT, SetWindowPos, SetWindowsHookExW, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP,
-    WM_SYSKEYDOWN, SWP_NOACTIVATE, SWP_NOZORDER,
+    GetWindowRect, IsIconic, IsZoomed, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SetWindowPos,
+    SetWindowsHookExW, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, SWP_NOACTIVATE,
+    SWP_NOZORDER,
 };
 use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
 
@@ -327,7 +327,6 @@ fn foreground_target() -> Option<HWND> {
         (!hwnd.0.is_null()
             && !IsIconic(hwnd).as_bool()
             && !IsZoomed(hwnd).as_bool()
-            && !is_own_window(hwnd)
             && !is_shell_window(hwnd))
         .then_some(hwnd)
     }
@@ -415,7 +414,6 @@ fn begin_drag(point: POINT, resize: bool) -> bool {
         if hwnd.0.is_null()
             || IsIconic(hwnd).as_bool()
             || IsZoomed(hwnd).as_bool()
-            || is_own_window(hwnd)
             || is_shell_window(hwnd)
         {
             return false;
@@ -582,12 +580,6 @@ fn work_area(hwnd: HWND) -> Option<RECT> {
         .as_bool()
         .then_some(info.rcWork)
         .filter(|work| work.right > work.left && work.bottom > work.top)
-}
-
-fn is_own_window(hwnd: HWND) -> bool {
-    let mut pid = 0;
-    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
-    pid == std::process::id()
 }
 
 fn is_shell_window(hwnd: HWND) -> bool {
