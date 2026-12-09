@@ -12,12 +12,7 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let options = self.host.settings().get().window;
-        let mut cards = div()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .flex_1()
-            .min_h_0();
+        let mut cards = div().flex().flex_col().gap_2();
         for control in CONTROLS {
             let value = options.get(control.option);
             let title = label(control.title);
@@ -52,21 +47,37 @@ impl Desktop {
         }
 
         div()
-            .flex_1()
+            .size_full()
             .min_h_0()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .px(px(24.))
-            .pt(px(16.))
-            .pb(px(24.))
+            .px(px(12.))
             .child(
                 div()
-                    .text_size(theme::font(20.))
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(label("shell.page.windows")),
+                    .id("windows-content")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.nav.windows_scroll)
+                    .flex()
+                    .items_start()
+                    .justify_center()
+                    .child(
+                        div()
+                            .w_full()
+                            .max_w(px(780.))
+                            .min_w_0()
+                            .pt(px(4.))
+                            .pb(px(32.))
+                            .flex()
+                            .flex_col()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .text_size(theme::font(20.))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .child(label("shell.page.windows")),
+                            )
+                            .child(cards),
+                    ),
             )
-            .child(cards)
             .into_any_element()
     }
 }
@@ -83,37 +94,37 @@ const CONTROLS: [Control; 7] = [
     Control {
         id: "window-alt-wheel",
         option: crate::settings::WindowOption::AltWheel,
-        icon: "KeyboardIcon",
+        icon: "WheelIcon",
         title: "shell.window.altWheel",
     },
     Control {
         id: "window-alt-arrows",
         option: crate::settings::WindowOption::AltArrows,
-        icon: "KeyboardIcon",
+        icon: "ArrowsIcon",
         title: "shell.window.altArrows",
     },
     Control {
         id: "window-alt-digits",
         option: crate::settings::WindowOption::AltDigits,
-        icon: "KeyboardIcon",
+        icon: "GridIcon",
         title: "shell.window.altDigits",
     },
     Control {
         id: "window-drag-move",
         option: crate::settings::WindowOption::DragMove,
-        icon: "AppIcon",
+        icon: "MouseMoveIcon",
         title: "shell.window.dragMove",
     },
     Control {
         id: "window-drag-resize",
         option: crate::settings::WindowOption::DragResize,
-        icon: "ResizeIcon",
+        icon: "MouseResizeIcon",
         title: "shell.window.dragResize",
     },
     Control {
         id: "window-drag-snap",
         option: crate::settings::WindowOption::DragSnap,
-        icon: "AppIcon",
+        icon: "SnapIcon",
         title: "shell.window.dragSnap",
     },
     Control {
