@@ -14,7 +14,8 @@
     "history": "Verlauf",
     "components": "Komponenten",
     "settings": "Einstellungen",
-    "about": "Info"
+    "about": "Info",
+    "windows": "Fenster"
   },
   "pageTitle": "{page} (Strg+{key})",
   "elevation": {

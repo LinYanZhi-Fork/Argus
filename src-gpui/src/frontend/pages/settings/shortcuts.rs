@@ -351,7 +351,7 @@ impl Desktop {
                             .font_weight(theme::LABEL_WEIGHT)
                             .child(label("settings.shortcuts.navigation")),
                     )
-                    .child(self.shortcut_keys(&format!("Ctrl+1–{}", PAGES.len()))),
+                    .child(self.shortcut_keys(&format!("Ctrl+1–{}", PAGES.len() - 1))),
             )
             .child(div().mb(px(12.)).child(pages))
             .child(

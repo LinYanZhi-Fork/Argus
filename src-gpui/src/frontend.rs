@@ -82,7 +82,7 @@ const DISK_RAW_HEX: &str = "diskRawHex";
 const RELEASE_HIDDEN_MINUTES: [u64; 4] = [0, 1, 10, 30];
 const DEFAULT_RELEASE_HIDDEN_MINUTES: u64 = 10;
 /// The pages in the navigation's order (`Page::ALL`), each with its icon.
-const PAGES: [(Page, &str); 9] = [
+const PAGES: [(Page, &str); 10] = [
     (Page::Processes, "ProcessesIcon"),
     (Page::Performance, "PulseIcon"),
     (Page::Services, "ServicesIcon"),
@@ -92,6 +92,7 @@ const PAGES: [(Page, &str); 9] = [
     (Page::Components, "ComponentsIcon"),
     (Page::Settings, "SettingsIcon"),
     (Page::About, "InfoIcon"),
+    (Page::Windows, "WindowIcon"),
 ];
 /// The pages a start can open on (the `startPage` preference).
 fn start_pages() -> impl Iterator<Item = &'static (Page, &'static str)> {
@@ -1034,7 +1035,8 @@ mod tests {
                 Page::Services,
                 Page::Startup,
                 Page::Network,
-                Page::History
+                Page::History,
+                Page::Windows
             ]
         );
         for page in &choices {

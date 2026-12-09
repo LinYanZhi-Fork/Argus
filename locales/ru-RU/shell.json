@@ -14,7 +14,8 @@
     "history": "История",
     "components": "Компоненты",
     "settings": "Параметры",
-    "about": "О программе"
+    "about": "О программе",
+    "windows": "Окна"
   },
   "pageTitle": "{page} (Ctrl+{key})",
   "elevation": {

@@ -14,7 +14,8 @@
     "history": "Historial",
     "components": "Componentes",
     "settings": "Configuración",
-    "about": "Acerca de"
+    "about": "Acerca de",
+    "windows": "Ventanas"
   },
   "pageTitle": "{page} (Ctrl+{key})",
   "elevation": {

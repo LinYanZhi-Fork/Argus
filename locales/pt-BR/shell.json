@@ -14,7 +14,8 @@
     "history": "Histórico",
     "components": "Componentes",
     "settings": "Configurações",
-    "about": "Sobre"
+    "about": "Sobre",
+    "windows": "Janelas"
   },
   "pageTitle": "{page} (Ctrl+{key})",
   "elevation": {

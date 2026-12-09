@@ -14,7 +14,8 @@
     "history": "Geçmiş",
     "components": "Bileşenler",
     "settings": "Ayarlar",
-    "about": "Hakkında"
+    "about": "Hakkında",
+    "windows": "Pencereler"
   },
   "pageTitle": "{page} (Ctrl+{key})",
   "elevation": {

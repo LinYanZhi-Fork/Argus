@@ -14,7 +14,8 @@
     "history": "历史",
     "components": "组件",
     "settings": "设置",
-    "about": "关于"
+    "about": "关于",
+    "windows": "窗口"
   },
   "pageTitle": "{page}（Ctrl+{key}）",
   "elevation": {

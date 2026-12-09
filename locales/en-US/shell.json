@@ -14,7 +14,8 @@
     "history": "History",
     "components": "Components",
     "settings": "Settings",
-    "about": "About"
+    "about": "About",
+    "windows": "Windows"
   },
   "pageTitle": "{page} (Ctrl+{key})",
   "elevation": {

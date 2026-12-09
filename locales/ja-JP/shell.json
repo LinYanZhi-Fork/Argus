@@ -14,7 +14,8 @@
     "history": "履歴",
     "components": "コンポーネント",
     "settings": "設定",
-    "about": "バージョン情報"
+    "about": "バージョン情報",
+    "windows": "ウィンドウ"
   },
   "pageTitle": "{page}（Ctrl+{key}）",
   "elevation": {

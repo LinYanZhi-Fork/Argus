@@ -7,6 +7,7 @@ pub(in crate::frontend) mod performance;
 pub(in crate::frontend) mod section_rail;
 mod settings;
 mod vitals;
+mod windows;
 pub(in crate::frontend) mod watch;
 use super::*;
 use argus_view_logic::fonts::FontRole;
@@ -181,6 +182,7 @@ impl Desktop {
             Page::Components => self.components_view(window, cx),
             Page::Settings => self.settings_view(window, cx),
             Page::About => self.about_view(window, cx),
+            Page::Windows => self.windows_page(window, cx),
             Page::Services | Page::Startup | Page::Network => {
                 let table = self.table_view(window, cx);
                 let footer = match self.nav.page {

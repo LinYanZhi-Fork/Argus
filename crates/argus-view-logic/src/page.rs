@@ -14,11 +14,12 @@ pub enum Page {
     Components,
     Settings,
     About,
+    Windows,
 }
 
 impl Page {
     /// Every page, in the navigation's order (Ctrl+1 and up).
-    pub const ALL: [Page; 9] = [
+    pub const ALL: [Page; 10] = [
         Page::Processes,
         Page::Performance,
         Page::Services,
@@ -28,6 +29,7 @@ impl Page {
         Page::Components,
         Page::Settings,
         Page::About,
+        Page::Windows,
     ];
 
     /// The name saved preferences, text keys and test controls know the page
@@ -43,6 +45,7 @@ impl Page {
             Page::Components => "components",
             Page::Settings => "settings",
             Page::About => "about",
+            Page::Windows => "windows",
         }
     }
 
@@ -123,8 +126,10 @@ mod tests {
     #[test]
     fn the_navigation_goes_round_at_either_end() {
         assert_eq!(Page::Processes.cycle(false), Page::Performance);
-        assert_eq!(Page::About.cycle(false), Page::Processes);
-        assert_eq!(Page::Processes.cycle(true), Page::About);
+        assert_eq!(Page::About.cycle(false), Page::Windows);
+        assert_eq!(Page::Windows.cycle(false), Page::Processes);
+        assert_eq!(Page::Processes.cycle(true), Page::Windows);
+        assert_eq!(Page::Windows.cycle(true), Page::About);
         for page in Page::ALL {
             assert_eq!(page.cycle(false).cycle(true), page);
         }

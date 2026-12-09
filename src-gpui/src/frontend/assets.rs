@@ -75,7 +75,7 @@ product_icons! {
     "DumpIcon" => FileDown,
     "EyeIcon" => Eye,
     "EyeOffIcon" => EyeOff,
-    "AppIcon" | "GenericAppIcon" => AppWindow,
+    "WindowIcon" | "AppIcon" | "GenericAppIcon" => AppWindow,
     "ThemeIcon" => Contrast,
     "StorageIcon" => Database,
     "RulesIcon" | "BoltIcon" => Zap,
