@@ -208,12 +208,13 @@ pub enum WindowOption {
     AltDigits,
     DragMove,
     DragResize,
-    DragSnap,
+    SnapScreen,
+    SnapWindow,
     Animate,
 }
 
 /// Window-manager shortcuts and placement effects. All start on, matching
-/// the window manager's defaults; the interface only draws them for now.
+/// the window manager's defaults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct WindowOptions {
@@ -222,7 +223,11 @@ pub struct WindowOptions {
     pub alt_digits: bool,
     pub drag_move: bool,
     pub drag_resize: bool,
-    pub drag_snap: bool,
+    /// The old single `dragSnap` value is read as the screen switch so a
+    /// settings file from the first build keeps its intent.
+    #[serde(alias = "dragSnap")]
+    pub snap_screen: bool,
+    pub snap_window: bool,
     pub animate: bool,
 }
 
@@ -234,7 +239,8 @@ impl Default for WindowOptions {
             alt_digits: true,
             drag_move: true,
             drag_resize: true,
-            drag_snap: true,
+            snap_screen: true,
+            snap_window: true,
             animate: true,
         }
     }
@@ -248,7 +254,8 @@ impl WindowOptions {
             WindowOption::AltDigits => self.alt_digits,
             WindowOption::DragMove => self.drag_move,
             WindowOption::DragResize => self.drag_resize,
-            WindowOption::DragSnap => self.drag_snap,
+            WindowOption::SnapScreen => self.snap_screen,
+            WindowOption::SnapWindow => self.snap_window,
             WindowOption::Animate => self.animate,
         }
     }
@@ -260,7 +267,8 @@ impl WindowOptions {
             WindowOption::AltDigits => self.alt_digits = enabled,
             WindowOption::DragMove => self.drag_move = enabled,
             WindowOption::DragResize => self.drag_resize = enabled,
-            WindowOption::DragSnap => self.drag_snap = enabled,
+            WindowOption::SnapScreen => self.snap_screen = enabled,
+            WindowOption::SnapWindow => self.snap_window = enabled,
             WindowOption::Animate => self.animate = enabled,
         }
     }
@@ -557,6 +565,8 @@ mod tests {
         assert!(!options.get(WindowOption::AltWheel));
         assert!(options.get(WindowOption::DragMove));
         assert!(options.get(WindowOption::DragResize));
+        assert!(options.get(WindowOption::SnapScreen));
+        assert!(options.get(WindowOption::SnapWindow));
         let json = serde_json::to_value(options).unwrap();
         assert_eq!(json["altWheel"], false);
         let read: WindowOptions =
@@ -564,6 +574,12 @@ mod tests {
         assert!(!read.animate);
         assert!(read.alt_wheel);
         assert!(read.drag_move);
+        assert!(read.snap_screen);
+        assert!(read.snap_window);
+        let legacy: WindowOptions =
+            serde_json::from_value(serde_json::json!({"dragSnap": false})).unwrap();
+        assert!(!legacy.snap_screen);
+        assert!(legacy.snap_window);
     }
 
     #[test]

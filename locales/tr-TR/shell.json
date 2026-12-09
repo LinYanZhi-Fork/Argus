@@ -59,7 +59,8 @@
     "altDigits": "Alt + sayı / sayısal tuş takımı",
     "dragMove": "Alt + sol tıkla sürükleyerek taşı",
     "dragResize": "Alt + sağ tıkla sürükleyerek boyutlandır",
-    "dragSnap": "Sürüklerken yapışma",
+    "snapScreen": "Ekran kenarlarına yapış",
+    "snapWindow": "Pencere kenarlarına yapış",
     "animate": "Yerleştirme animasyonu"
   },
   "more": {

@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use argus_app::settings::WindowOptions;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::core::BOOL;
 use windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
@@ -23,11 +24,12 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_NUMPAD7, VK_NUMPAD8, VK_NUMPAD9, VK_RIGHT, VK_UP,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GA_ROOT, GetAncestor, GetClassNameW, GetForegroundWindow, GetMessageW,
-    GetWindowRect, IsIconic, IsZoomed, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SetWindowPos,
+    CallNextHookEx, EnumWindows, GA_ROOT, GWL_EXSTYLE, GetAncestor, GetClassNameW,
+    GetForegroundWindow, GetMessageW, GetWindowLongPtrW, GetWindowRect, GetWindowTextLengthW,
+    IsIconic, IsWindowVisible, IsZoomed, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SetWindowPos,
     SetWindowsHookExW, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP,
     WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, SWP_NOACTIVATE,
-    SWP_NOZORDER,
+    SWP_NOZORDER, WS_EX_TOOLWINDOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
 
@@ -36,7 +38,8 @@ static ALT_ARROWS: AtomicBool = AtomicBool::new(true);
 static ALT_DIGITS: AtomicBool = AtomicBool::new(true);
 static DRAG_MOVE: AtomicBool = AtomicBool::new(true);
 static DRAG_RESIZE: AtomicBool = AtomicBool::new(true);
-static DRAG_SNAP: AtomicBool = AtomicBool::new(true);
+static SNAP_SCREEN: AtomicBool = AtomicBool::new(true);
+static SNAP_WINDOW: AtomicBool = AtomicBool::new(true);
 static ANIMATE: AtomicBool = AtomicBool::new(true);
 static INSTALLED: OnceLock<()> = OnceLock::new();
 static MOTION: AtomicU64 = AtomicU64::new(0);
@@ -48,7 +51,8 @@ pub(crate) fn apply(options: WindowOptions) {
     ALT_DIGITS.store(options.alt_digits, Ordering::Relaxed);
     DRAG_MOVE.store(options.drag_move, Ordering::Relaxed);
     DRAG_RESIZE.store(options.drag_resize, Ordering::Relaxed);
-    DRAG_SNAP.store(options.drag_snap, Ordering::Relaxed);
+    SNAP_SCREEN.store(options.snap_screen, Ordering::Relaxed);
+    SNAP_WINDOW.store(options.snap_window, Ordering::Relaxed);
     ANIMATE.store(options.animate, Ordering::Relaxed);
 }
 
@@ -391,13 +395,15 @@ fn lerp(from: i32, to: i32, t: f64) -> i32 {
     (from as f64 + (to - from) as f64 * t).round() as i32
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Drag {
     hwnd: isize,
     start_x: i32,
     start_y: i32,
     frame: (i32, i32, i32, i32),
     resize: u8,
+    anchors_x: Vec<i32>,
+    anchors_y: Vec<i32>,
 }
 
 const LEFT: u8 = 1;
@@ -430,6 +436,11 @@ fn begin_drag(point: POINT, resize: bool) -> bool {
         } else {
             0
         };
+        let (anchors_x, anchors_y) = if direction == 0 {
+            snap_anchors(hwnd, right - left, bottom - top)
+        } else {
+            (Vec::new(), Vec::new())
+        };
         MOTION.fetch_add(1, Ordering::Relaxed);
         *DRAG.lock().unwrap() = Some(Drag {
             hwnd: hwnd.0 as isize,
@@ -437,6 +448,8 @@ fn begin_drag(point: POINT, resize: bool) -> bool {
             start_y: point.y,
             frame: (left, top, right, bottom),
             resize: direction,
+            anchors_x,
+            anchors_y,
         });
         true
     }
@@ -447,7 +460,7 @@ fn update_drag(point: POINT) {
         end_drag();
         return;
     }
-    let Some(drag) = *DRAG.lock().unwrap() else {
+    let Some(drag) = DRAG.lock().unwrap().clone() else {
         return;
     };
     let hwnd = HWND(drag.hwnd as *mut _);
@@ -455,13 +468,8 @@ fn update_drag(point: POINT) {
     let dy = point.y - drag.start_y;
     let (left, top, right, bottom) = drag.frame;
     if drag.resize == 0 {
-        let (mut x, mut y) = (left + dx, top + dy);
-        if DRAG_SNAP.load(Ordering::Relaxed)
-            && let Some(work) = work_area(hwnd)
-        {
-            x = snap_axis(x, right - left, work.left, work.right);
-            y = snap_axis(y, bottom - top, work.top, work.bottom);
-        }
+        let x = snap_to(left + dx, &drag.anchors_x);
+        let y = snap_to(top + dy, &drag.anchors_y);
         set_frame(hwnd, (x, y, right - left, bottom - top));
         return;
     }
@@ -524,14 +532,72 @@ fn resize_direction(point: POINT, frame: (i32, i32, i32, i32)) -> u8 {
     direction
 }
 
-fn snap_axis(value: i32, size: i32, start: i32, end: i32) -> i32 {
-    if (value - start).abs() <= SNAP {
-        start
-    } else if (value + size - end).abs() <= SNAP {
-        end - size
-    } else {
-        value
+fn snap_to(value: i32, anchors: &[i32]) -> i32 {
+    anchors
+        .iter()
+        .copied()
+        .filter(|anchor| (value - anchor).abs() <= SNAP)
+        .min_by_key(|anchor| (value - anchor).abs())
+        .unwrap_or(value)
+}
+
+/// Edges to snap against: the monitor's work area when the screen switch is
+/// on, and every other visible top-level window when the window switch is on.
+fn snap_anchors(hwnd: HWND, width: i32, height: i32) -> (Vec<i32>, Vec<i32>) {
+    let mut xs = Vec::new();
+    let mut ys = Vec::new();
+    if SNAP_SCREEN.load(Ordering::Relaxed)
+        && let Some(work) = work_area(hwnd)
+    {
+        xs.extend([work.left, work.right - width]);
+        ys.extend([work.top, work.bottom - height]);
     }
+    if SNAP_WINDOW.load(Ordering::Relaxed) {
+        let mut state = EnumAnchors {
+            skip: hwnd,
+            rects: Vec::new(),
+        };
+        unsafe {
+            let _ = EnumWindows(
+                Some(collect_window),
+                LPARAM((&raw mut state) as *mut _ as isize),
+            );
+        }
+        for (left, top, right, bottom) in state.rects {
+            xs.extend([left, right - width, right, left - width]);
+            ys.extend([top, bottom - height, bottom, top - height]);
+        }
+    }
+    xs.sort_unstable();
+    xs.dedup();
+    ys.sort_unstable();
+    ys.dedup();
+    (xs, ys)
+}
+
+struct EnumAnchors {
+    skip: HWND,
+    rects: Vec<(i32, i32, i32, i32)>,
+}
+
+unsafe extern "system" fn collect_window(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let state = unsafe { &mut *(lparam.0 as *mut EnumAnchors) };
+    if hwnd == state.skip
+        || !unsafe { IsWindowVisible(hwnd) }.as_bool()
+        || unsafe { IsIconic(hwnd) }.as_bool()
+        || is_shell_window(hwnd)
+        || unsafe { GetWindowTextLengthW(hwnd) } == 0
+        || (unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW.0) != 0
+    {
+        return BOOL(1);
+    }
+    if let Some((left, top, right, bottom)) = frame(hwnd)
+        && right - left >= 80
+        && bottom - top >= 60
+    {
+        state.rects.push((left, top, right, bottom));
+    }
+    BOOL(1)
 }
 
 fn frame(hwnd: HWND) -> Option<(i32, i32, i32, i32)> {
@@ -601,7 +667,7 @@ fn is_shell_window(hwnd: HWND) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{edge_frame, grid_frame, target_frame};
+    use super::{edge_frame, grid_frame, snap_to, target_frame};
     use windows::Win32::Foundation::RECT;
 
     const WORK: RECT = RECT {
@@ -659,5 +725,13 @@ mod tests {
             grid_frame(FRAME, (0, 0, 0, 0), WORK, 9),
             Some((1120, 0, 800, 600))
         );
+    }
+
+    #[test]
+    fn snapping_uses_the_nearest_edge_within_the_threshold() {
+        assert_eq!(snap_to(103, &[100, 200]), 100);
+        assert_eq!(snap_to(190, &[100, 200]), 190);
+        assert_eq!(snap_to(195, &[100, 200]), 200);
+        assert_eq!(snap_to(500, &[]), 500);
     }
 }

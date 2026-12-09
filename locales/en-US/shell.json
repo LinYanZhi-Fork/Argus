@@ -59,7 +59,8 @@
     "altDigits": "Alt + number / keypad placement",
     "dragMove": "Alt + left drag to move",
     "dragResize": "Alt + right drag to resize",
-    "dragSnap": "Drag snapping",
+    "snapScreen": "Snap to screen edges",
+    "snapWindow": "Snap to window edges",
     "animate": "Placement animation"
   },
   "more": {

@@ -59,7 +59,8 @@
     "altDigits": "Alt+숫자 / 숫자 키패드 배치",
     "dragMove": "Alt+왼쪽 드래그로 이동",
     "dragResize": "Alt+오른쪽 드래그로 크기 조정",
-    "dragSnap": "드래그 스냅",
+    "snapScreen": "화면 가장자리에 붙이기",
+    "snapWindow": "창 가장자리에 붙이기",
     "animate": "배치 애니메이션"
   },
   "more": {

@@ -90,12 +90,12 @@ struct Control {
     title: &'static str,
 }
 
-const CONTROLS: [Control; 7] = [
+const CONTROLS: [Control; 8] = [
     Control {
-        id: "window-alt-wheel",
-        option: crate::settings::WindowOption::AltWheel,
-        icon: "WheelIcon",
-        title: "shell.window.altWheel",
+        id: "window-alt-digits",
+        option: crate::settings::WindowOption::AltDigits,
+        icon: "GridIcon",
+        title: "shell.window.altDigits",
     },
     Control {
         id: "window-alt-arrows",
@@ -104,10 +104,10 @@ const CONTROLS: [Control; 7] = [
         title: "shell.window.altArrows",
     },
     Control {
-        id: "window-alt-digits",
-        option: crate::settings::WindowOption::AltDigits,
-        icon: "GridIcon",
-        title: "shell.window.altDigits",
+        id: "window-alt-wheel",
+        option: crate::settings::WindowOption::AltWheel,
+        icon: "WheelIcon",
+        title: "shell.window.altWheel",
     },
     Control {
         id: "window-drag-move",
@@ -122,10 +122,16 @@ const CONTROLS: [Control; 7] = [
         title: "shell.window.dragResize",
     },
     Control {
-        id: "window-drag-snap",
-        option: crate::settings::WindowOption::DragSnap,
-        icon: "SnapIcon",
-        title: "shell.window.dragSnap",
+        id: "window-snap-screen",
+        option: crate::settings::WindowOption::SnapScreen,
+        icon: "DisplayIcon",
+        title: "shell.window.snapScreen",
+    },
+    Control {
+        id: "window-snap-window",
+        option: crate::settings::WindowOption::SnapWindow,
+        icon: "AppIcon",
+        title: "shell.window.snapWindow",
     },
     Control {
         id: "window-animate",

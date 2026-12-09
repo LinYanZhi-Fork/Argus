@@ -59,7 +59,8 @@
     "altDigits": "Alt + número / teclado numérico",
     "dragMove": "Alt + arrastrar con el botón izquierdo para mover",
     "dragResize": "Alt + arrastrar con el botón derecho para cambiar el tamaño",
-    "dragSnap": "Ajuste al arrastrar",
+    "snapScreen": "Ajustar a los bordes de la pantalla",
+    "snapWindow": "Ajustar a los bordes de las ventanas",
     "animate": "Animación de colocación"
   },
   "more": {

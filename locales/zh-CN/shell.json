@@ -59,7 +59,8 @@
     "altDigits": "Alt+数字 / 九宫格定位",
     "dragMove": "Alt+左键拖拽移动",
     "dragResize": "Alt+右键拖拽调整大小",
-    "dragSnap": "拖拽吸附",
+    "snapScreen": "屏幕边缘吸附",
+    "snapWindow": "窗口边缘吸附",
     "animate": "摆放动画"
   },
   "more": {

@@ -59,7 +59,8 @@
     "altDigits": "Alt + Zahl / Ziffernblock platziert",
     "dragMove": "Alt + linke Maustaste ziehen: verschieben",
     "dragResize": "Alt + rechte Maustaste ziehen: Größe ändern",
-    "dragSnap": "Beim Ziehen andocken",
+    "snapScreen": "An Bildschirmkanten andocken",
+    "snapWindow": "An Fensterkanten andocken",
     "animate": "Platzierungsanimation"
   },
   "more": {

@@ -59,7 +59,8 @@
     "altDigits": "Alt + chiffre / pavé numérique",
     "dragMove": "Alt + glisser avec le bouton gauche pour déplacer",
     "dragResize": "Alt + glisser avec le bouton droit pour redimensionner",
-    "dragSnap": "Aimantation au glisser",
+    "snapScreen": "Aimantation aux bords de l'écran",
+    "snapWindow": "Aimantation aux bords des fenêtres",
     "animate": "Animation de placement"
   },
   "more": {

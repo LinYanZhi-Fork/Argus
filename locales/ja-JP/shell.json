@@ -59,7 +59,8 @@
     "altDigits": "Alt+数字 / テンキーで配置",
     "dragMove": "Alt+左ドラッグで移動",
     "dragResize": "Alt+右ドラッグでサイズ変更",
-    "dragSnap": "ドラッグ吸着",
+    "snapScreen": "画面の端に吸着",
+    "snapWindow": "ウィンドウの端に吸着",
     "animate": "配置アニメーション"
   },
   "more": {
