@@ -61,6 +61,7 @@
     "dragResize": "Alt + glisser avec le bouton droit pour redimensionner",
     "snapScreen": "Aimantation aux bords de l'écran",
     "snapWindow": "Aimantation aux bords des fenêtres",
+    "snapNeedsDrag": "Activez d'abord Alt + glisser avec le bouton gauche",
     "animate": "Animation de placement"
   },
   "more": {

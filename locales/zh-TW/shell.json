@@ -61,6 +61,7 @@
     "dragResize": "Alt+右鍵拖曳調整大小",
     "snapScreen": "螢幕邊緣吸附",
     "snapWindow": "視窗邊緣吸附",
+    "snapNeedsDrag": "需先開啟 Alt+左鍵拖曳移動",
     "animate": "擺放動畫"
   },
   "more": {

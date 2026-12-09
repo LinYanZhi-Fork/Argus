@@ -61,6 +61,7 @@
     "dragResize": "Alt + sağ tıkla sürükleyerek boyutlandır",
     "snapScreen": "Ekran kenarlarına yapış",
     "snapWindow": "Pencere kenarlarına yapış",
+    "snapNeedsDrag": "Önce Alt + sol tıkla sürükleyerek taşı seçeneğini açın",
     "animate": "Yerleştirme animasyonu"
   },
   "more": {

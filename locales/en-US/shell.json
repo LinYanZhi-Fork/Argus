@@ -61,6 +61,7 @@
     "dragResize": "Alt + right drag to resize",
     "snapScreen": "Snap to screen edges",
     "snapWindow": "Snap to window edges",
+    "snapNeedsDrag": "Turn on Alt + left drag to move first",
     "animate": "Placement animation"
   },
   "more": {

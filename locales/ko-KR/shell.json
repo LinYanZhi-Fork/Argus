@@ -61,6 +61,7 @@
     "dragResize": "Alt+오른쪽 드래그로 크기 조정",
     "snapScreen": "화면 가장자리에 붙이기",
     "snapWindow": "창 가장자리에 붙이기",
+    "snapNeedsDrag": "먼저 Alt+왼쪽 드래그로 이동을 켜세요",
     "animate": "배치 애니메이션"
   },
   "more": {

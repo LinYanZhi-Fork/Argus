@@ -16,11 +16,16 @@ impl Desktop {
         for control in CONTROLS {
             let value = options.get(control.option);
             let title = label(control.title);
+            let needs_drag = matches!(
+                control.option,
+                crate::settings::WindowOption::SnapScreen | crate::settings::WindowOption::SnapWindow
+            ) && !options.drag_move;
+            let note = needs_drag.then(|| label("shell.window.snapNeedsDrag").into_any_element());
             let toggle = self.toggle(
                 control.id,
                 title.clone(),
                 value,
-                false,
+                needs_drag,
                 move |this, on, window, cx| {
                     this.request(
                         crate::app_command::AppCommand::SetWindowOption {
@@ -36,11 +41,16 @@ impl Desktop {
                 window,
                 cx,
             );
+            let toggle = if needs_drag {
+                div().opacity(0.45).child(toggle).into_any_element()
+            } else {
+                toggle
+            };
             cards = cards.child(self.setting(
                 control.id,
                 self.glyph(control.icon),
                 title,
-                None,
+                note,
                 None,
                 vec![toggle],
             ));

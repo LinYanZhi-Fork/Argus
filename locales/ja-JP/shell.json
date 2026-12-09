@@ -61,6 +61,7 @@
     "dragResize": "Alt+右ドラッグでサイズ変更",
     "snapScreen": "画面の端に吸着",
     "snapWindow": "ウィンドウの端に吸着",
+    "snapNeedsDrag": "先に Alt+左ドラッグで移動を有効にしてください",
     "animate": "配置アニメーション"
   },
   "more": {

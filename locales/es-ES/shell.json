@@ -61,6 +61,7 @@
     "dragResize": "Alt + arrastrar con el botón derecho para cambiar el tamaño",
     "snapScreen": "Ajustar a los bordes de la pantalla",
     "snapWindow": "Ajustar a los bordes de las ventanas",
+    "snapNeedsDrag": "Active primero Alt + arrastrar con el botón izquierdo",
     "animate": "Animación de colocación"
   },
   "more": {

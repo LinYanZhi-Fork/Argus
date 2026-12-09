@@ -61,6 +61,7 @@
     "dragResize": "Alt + arrastar com o botão direito para redimensionar",
     "snapScreen": "Encaixar nas bordas da tela",
     "snapWindow": "Encaixar nas bordas das janelas",
+    "snapNeedsDrag": "Ative primeiro Alt + arrastar com o botão esquerdo",
     "animate": "Animação de posicionamento"
   },
   "more": {
