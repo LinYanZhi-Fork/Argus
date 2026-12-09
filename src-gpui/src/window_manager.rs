@@ -7,6 +7,7 @@
 //! them on and off without restarting Argus.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
@@ -60,6 +61,15 @@ pub(crate) fn apply(options: WindowOptions) {
 pub(crate) fn install(options: WindowOptions) {
     apply(options);
     INSTALLED.get_or_init(|| {
+        let (sender, receiver) = mpsc::channel();
+        let _ = DRAG_TX.set(sender);
+        if thread::Builder::new()
+            .name("argus-window-drag".into())
+            .spawn(move || drag_worker(receiver))
+            .is_err()
+        {
+            log::warn!("window manager drag thread did not start");
+        }
         let spawned = thread::Builder::new()
             .name("argus-window-hook".into())
             .spawn(|| unsafe {
@@ -112,7 +122,7 @@ unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) 
                     }
                 }
                 WM_MOUSEMOVE => update_drag(mouse.pt),
-                WM_LBUTTONUP | WM_RBUTTONUP => end_drag(),
+                WM_LBUTTONUP | WM_RBUTTONUP => end_drag(Some(mouse.pt)),
                 _ => {}
             }
         }
@@ -402,8 +412,13 @@ struct Drag {
     start_y: i32,
     frame: (i32, i32, i32, i32),
     resize: u8,
+    generation: u64,
     anchors_x: Vec<i32>,
     anchors_y: Vec<i32>,
+}
+
+enum DragRequest {
+    Update { point: POINT, generation: u64 },
 }
 
 const LEFT: u8 = 1;
@@ -413,6 +428,13 @@ const BOTTOM: u8 = 8;
 const SNAP: i32 = 8;
 
 static DRAG: Mutex<Option<Drag>> = Mutex::new(None);
+static DRAG_TX: OnceLock<Sender<DragRequest>> = OnceLock::new();
+
+/// High-polling mice can deliver several moves per millisecond. Resizing from
+/// the hook itself blocks input behind the UI's layout and repaint, so moves
+/// are coalesced on a worker: it keeps the latest point and applies at most
+/// one frame every 8 ms.
+const DRAG_INTERVAL: Duration = Duration::from_millis(8);
 
 fn begin_drag(point: POINT, resize: bool) -> bool {
     unsafe {
@@ -441,13 +463,14 @@ fn begin_drag(point: POINT, resize: bool) -> bool {
         } else {
             (Vec::new(), Vec::new())
         };
-        MOTION.fetch_add(1, Ordering::Relaxed);
+        let generation = MOTION.fetch_add(1, Ordering::Relaxed) + 1;
         *DRAG.lock().unwrap() = Some(Drag {
             hwnd: hwnd.0 as isize,
             start_x: point.x,
             start_y: point.y,
             frame: (left, top, right, bottom),
             resize: direction,
+            generation,
             anchors_x,
             anchors_y,
         });
@@ -457,12 +480,37 @@ fn begin_drag(point: POINT, resize: bool) -> bool {
 
 fn update_drag(point: POINT) {
     if !alt_down() {
-        end_drag();
+        end_drag(None);
         return;
     }
-    let Some(drag) = DRAG.lock().unwrap().clone() else {
+    let generation = DRAG.lock().unwrap().as_ref().map(|drag| drag.generation);
+    let Some(generation) = generation else {
         return;
     };
+    if let Some(sender) = DRAG_TX.get() {
+        let _ = sender.send(DragRequest::Update { point, generation });
+    } else if let Some(drag) = DRAG.lock().unwrap().clone() {
+        apply_drag(point, &drag);
+    }
+}
+
+fn drag_worker(receiver: Receiver<DragRequest>) {
+    while let Ok(first) = receiver.recv() {
+        let mut latest = first;
+        while let Ok(next) = receiver.try_recv() {
+            latest = next;
+        }
+        if let DragRequest::Update { point, generation } = latest
+            && let Some(drag) = DRAG.lock().unwrap().clone()
+            && drag.generation == generation
+        {
+            apply_drag(point, &drag);
+        }
+        thread::sleep(DRAG_INTERVAL);
+    }
+}
+
+fn apply_drag(point: POINT, drag: &Drag) {
     let hwnd = HWND(drag.hwnd as *mut _);
     let dx = point.x - drag.start_x;
     let dy = point.y - drag.start_y;
@@ -470,7 +518,9 @@ fn update_drag(point: POINT) {
     if drag.resize == 0 {
         let x = snap_to(left + dx, &drag.anchors_x);
         let y = snap_to(top + dy, &drag.anchors_y);
-        set_frame(hwnd, (x, y, right - left, bottom - top));
+        if x != left || y != top {
+            set_frame(hwnd, (x, y, right - left, bottom - top));
+        }
         return;
     }
     let mut new_left = left;
@@ -489,6 +539,9 @@ fn update_drag(point: POINT) {
     if drag.resize & BOTTOM != 0 {
         new_bottom = (bottom + dy).max(top + 120);
     }
+    if (new_left, new_top, new_right, new_bottom) == (left, top, right, bottom) {
+        return;
+    }
     set_frame(
         hwnd,
         (
@@ -500,7 +553,12 @@ fn update_drag(point: POINT) {
     );
 }
 
-fn end_drag() {
+fn end_drag(point: Option<POINT>) {
+    if let Some(point) = point
+        && let Some(drag) = DRAG.lock().unwrap().clone()
+    {
+        apply_drag(point, &drag);
+    }
     *DRAG.lock().unwrap() = None;
 }
 
