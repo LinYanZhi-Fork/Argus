@@ -213,8 +213,8 @@ pub enum WindowOption {
     Animate,
 }
 
-/// Window-manager shortcuts and placement effects. All start on, matching
-/// the window manager's defaults.
+/// Window-manager shortcuts and placement effects. Every switch starts off:
+/// the window manager is opt-in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct WindowOptions {
