@@ -142,8 +142,7 @@ impl Desktop {
             window,
             cx,
         );
-        let note = (!options.drag_move)
-            .then(|| label("shell.window.snapNeedsDrag").into_any_element());
+        let note = None;
         let body = open.then(|| self.snap_body(options, window, cx));
         self.setting_card(
             "window-drag-move",
@@ -164,6 +163,15 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let mut body = div().flex().flex_col().pt(px(2.));
+        if !options.drag_move {
+            body = body.child(
+                div()
+                    .pb(px(4.))
+                    .text_size(theme::font(11.))
+                    .text_color(self.nav.palette.muted)
+                    .child(label("shell.window.snapNeedsDrag")),
+            );
+        }
         for (index, (id, icon_name, title)) in [
             (
                 "window-snap-screen",
