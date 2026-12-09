@@ -57,6 +57,8 @@
     "altWheel": "Zoom Alt + molette",
     "altArrows": "Alt + flèches pour aligner",
     "altDigits": "Alt + chiffre / pavé numérique",
+    "dragMove": "Alt + glisser avec le bouton gauche pour déplacer",
+    "dragResize": "Alt + glisser avec le bouton droit pour redimensionner",
     "dragSnap": "Aimantation au glisser",
     "animate": "Animation de placement"
   },

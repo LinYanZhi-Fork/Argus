@@ -57,6 +57,8 @@
     "altWheel": "Zoom con Alt + rueda",
     "altArrows": "Alt + flechas para acoplar",
     "altDigits": "Alt + número / teclado numérico",
+    "dragMove": "Alt + arrastrar con el botón izquierdo para mover",
+    "dragResize": "Alt + arrastrar con el botón derecho para cambiar el tamaño",
     "dragSnap": "Ajuste al arrastrar",
     "animate": "Animación de colocación"
   },

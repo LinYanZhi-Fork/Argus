@@ -57,6 +57,8 @@
     "altWheel": "Alt+滚轮缩放",
     "altArrows": "Alt+方向键贴边",
     "altDigits": "Alt+数字 / 九宫格定位",
+    "dragMove": "Alt+左键拖拽移动",
+    "dragResize": "Alt+右键拖拽调整大小",
     "dragSnap": "拖拽吸附",
     "animate": "摆放动画"
   },

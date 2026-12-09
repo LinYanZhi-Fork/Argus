@@ -57,6 +57,8 @@
     "altWheel": "Alt + Mausrad zoomt",
     "altArrows": "Alt + Pfeiltasten docken an",
     "altDigits": "Alt + Zahl / Ziffernblock platziert",
+    "dragMove": "Alt + linke Maustaste ziehen: verschieben",
+    "dragResize": "Alt + rechte Maustaste ziehen: Größe ändern",
     "dragSnap": "Beim Ziehen andocken",
     "animate": "Platzierungsanimation"
   },

@@ -57,6 +57,8 @@
     "altWheel": "Alt + wheel zoom",
     "altArrows": "Alt + arrow keys to snap",
     "altDigits": "Alt + number / keypad placement",
+    "dragMove": "Alt + left drag to move",
+    "dragResize": "Alt + right drag to resize",
     "dragSnap": "Drag snapping",
     "animate": "Placement animation"
   },

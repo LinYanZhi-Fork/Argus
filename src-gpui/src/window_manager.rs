@@ -34,6 +34,8 @@ use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
 static ALT_WHEEL: AtomicBool = AtomicBool::new(true);
 static ALT_ARROWS: AtomicBool = AtomicBool::new(true);
 static ALT_DIGITS: AtomicBool = AtomicBool::new(true);
+static DRAG_MOVE: AtomicBool = AtomicBool::new(true);
+static DRAG_RESIZE: AtomicBool = AtomicBool::new(true);
 static DRAG_SNAP: AtomicBool = AtomicBool::new(true);
 static ANIMATE: AtomicBool = AtomicBool::new(true);
 static INSTALLED: OnceLock<()> = OnceLock::new();
@@ -44,6 +46,8 @@ pub(crate) fn apply(options: WindowOptions) {
     ALT_WHEEL.store(options.alt_wheel, Ordering::Relaxed);
     ALT_ARROWS.store(options.alt_arrows, Ordering::Relaxed);
     ALT_DIGITS.store(options.alt_digits, Ordering::Relaxed);
+    DRAG_MOVE.store(options.drag_move, Ordering::Relaxed);
+    DRAG_RESIZE.store(options.drag_resize, Ordering::Relaxed);
     DRAG_SNAP.store(options.drag_snap, Ordering::Relaxed);
     ANIMATE.store(options.animate, Ordering::Relaxed);
 }
@@ -93,12 +97,12 @@ unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) 
                         scale_foreground(if delta > 0 { 1.1 } else { 0.9 });
                     }
                 }
-                WM_LBUTTONDOWN if alt_down() => {
+                WM_LBUTTONDOWN if alt_down() && DRAG_MOVE.load(Ordering::Relaxed) => {
                     if begin_drag(mouse.pt, false) {
                         return LRESULT(1);
                     }
                 }
-                WM_RBUTTONDOWN if alt_down() => {
+                WM_RBUTTONDOWN if alt_down() && DRAG_RESIZE.load(Ordering::Relaxed) => {
                     if begin_drag(mouse.pt, true) {
                         return LRESULT(1);
                     }

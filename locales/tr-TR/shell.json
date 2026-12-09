@@ -57,6 +57,8 @@
     "altWheel": "Alt + tekerlek yakınlaştırma",
     "altArrows": "Alt + yön tuşlarıyla yaslama",
     "altDigits": "Alt + sayı / sayısal tuş takımı",
+    "dragMove": "Alt + sol tıkla sürükleyerek taşı",
+    "dragResize": "Alt + sağ tıkla sürükleyerek boyutlandır",
     "dragSnap": "Sürüklerken yapışma",
     "animate": "Yerleştirme animasyonu"
   },

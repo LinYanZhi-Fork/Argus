@@ -57,6 +57,8 @@
     "altWheel": "Alt+휠 확대/축소",
     "altArrows": "Alt+방향키로 가장자리 맞춤",
     "altDigits": "Alt+숫자 / 숫자 키패드 배치",
+    "dragMove": "Alt+왼쪽 드래그로 이동",
+    "dragResize": "Alt+오른쪽 드래그로 크기 조정",
     "dragSnap": "드래그 스냅",
     "animate": "배치 애니메이션"
   },

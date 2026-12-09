@@ -79,7 +79,7 @@ struct Control {
     title: &'static str,
 }
 
-const CONTROLS: [Control; 5] = [
+const CONTROLS: [Control; 7] = [
     Control {
         id: "window-alt-wheel",
         option: crate::settings::WindowOption::AltWheel,
@@ -97,6 +97,18 @@ const CONTROLS: [Control; 5] = [
         option: crate::settings::WindowOption::AltDigits,
         icon: "KeyboardIcon",
         title: "shell.window.altDigits",
+    },
+    Control {
+        id: "window-drag-move",
+        option: crate::settings::WindowOption::DragMove,
+        icon: "AppIcon",
+        title: "shell.window.dragMove",
+    },
+    Control {
+        id: "window-drag-resize",
+        option: crate::settings::WindowOption::DragResize,
+        icon: "ResizeIcon",
+        title: "shell.window.dragResize",
     },
     Control {
         id: "window-drag-snap",

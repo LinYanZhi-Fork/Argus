@@ -206,6 +206,8 @@ pub enum WindowOption {
     AltWheel,
     AltArrows,
     AltDigits,
+    DragMove,
+    DragResize,
     DragSnap,
     Animate,
 }
@@ -218,6 +220,8 @@ pub struct WindowOptions {
     pub alt_wheel: bool,
     pub alt_arrows: bool,
     pub alt_digits: bool,
+    pub drag_move: bool,
+    pub drag_resize: bool,
     pub drag_snap: bool,
     pub animate: bool,
 }
@@ -228,6 +232,8 @@ impl Default for WindowOptions {
             alt_wheel: true,
             alt_arrows: true,
             alt_digits: true,
+            drag_move: true,
+            drag_resize: true,
             drag_snap: true,
             animate: true,
         }
@@ -240,6 +246,8 @@ impl WindowOptions {
             WindowOption::AltWheel => self.alt_wheel,
             WindowOption::AltArrows => self.alt_arrows,
             WindowOption::AltDigits => self.alt_digits,
+            WindowOption::DragMove => self.drag_move,
+            WindowOption::DragResize => self.drag_resize,
             WindowOption::DragSnap => self.drag_snap,
             WindowOption::Animate => self.animate,
         }
@@ -250,6 +258,8 @@ impl WindowOptions {
             WindowOption::AltWheel => self.alt_wheel = enabled,
             WindowOption::AltArrows => self.alt_arrows = enabled,
             WindowOption::AltDigits => self.alt_digits = enabled,
+            WindowOption::DragMove => self.drag_move = enabled,
+            WindowOption::DragResize => self.drag_resize = enabled,
             WindowOption::DragSnap => self.drag_snap = enabled,
             WindowOption::Animate => self.animate = enabled,
         }
@@ -545,12 +555,15 @@ mod tests {
         assert!(options.get(WindowOption::AltWheel));
         options.set(WindowOption::AltWheel, false);
         assert!(!options.get(WindowOption::AltWheel));
+        assert!(options.get(WindowOption::DragMove));
+        assert!(options.get(WindowOption::DragResize));
         let json = serde_json::to_value(options).unwrap();
         assert_eq!(json["altWheel"], false);
         let read: WindowOptions =
             serde_json::from_value(serde_json::json!({"animate": false})).unwrap();
         assert!(!read.animate);
         assert!(read.alt_wheel);
+        assert!(read.drag_move);
     }
 
     #[test]

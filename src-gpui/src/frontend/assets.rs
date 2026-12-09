@@ -53,6 +53,7 @@ product_icons! {
     "ChevronUp" => ChevronUp,
     "MinimizeIcon" => Minimize2,
     "MaximizeIcon" | "StopIcon" => Square,
+    "ResizeIcon" => ResizeCorner,
     "DismissIcon" | "CloseIcon" => X,
     "CpuIcon" | "ChipIcon" => Cpu,
     "KernelIcon" => Microchip,
