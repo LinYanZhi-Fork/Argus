@@ -53,7 +53,12 @@
   "resume": "继续刷新",
   "window": {
     "onTop": "置顶显示",
-    "onTopOff": "取消置顶显示"
+    "onTopOff": "取消置顶显示",
+    "altWheel": "Alt+滚轮缩放",
+    "altArrows": "Alt+方向键贴边",
+    "altDigits": "Alt+数字 / 九宫格定位",
+    "dragSnap": "拖拽吸附",
+    "animate": "摆放动画"
   },
   "more": {
     "label": "更多操作",

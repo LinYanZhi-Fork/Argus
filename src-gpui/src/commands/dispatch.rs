@@ -220,6 +220,9 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
         AppCommand::SetAiAccess { enabled } => {
             Ok(AppReply::Settings(commands::set_ai_access(host, enabled)?))
         }
+        AppCommand::SetWindowOption { option, enabled } => Ok(AppReply::Settings(
+            commands::set_window_option(host, option, enabled)?,
+        )),
         AppCommand::AiAccessStatus => {
             Ok(AppReply::AiAccessStatus(commands::ai_access_status(host)))
         }

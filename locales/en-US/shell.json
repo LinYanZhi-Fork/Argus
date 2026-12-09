@@ -53,7 +53,12 @@
   "resume": "Resume updates",
   "window": {
     "onTop": "Always on top",
-    "onTopOff": "Turn off always on top"
+    "onTopOff": "Turn off always on top",
+    "altWheel": "Alt + wheel zoom",
+    "altArrows": "Alt + arrow keys to snap",
+    "altDigits": "Alt + number / keypad placement",
+    "dragSnap": "Drag snapping",
+    "animate": "Placement animation"
   },
   "more": {
     "label": "More actions",

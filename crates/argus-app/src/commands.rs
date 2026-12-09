@@ -40,6 +40,7 @@ use crate::sampler::{ClearHistoryError, Control, Sampler, StorageController};
 use crate::settings::{
     BACKGROUND_INTERVALS, DesktopMonitorPatch, GraphicsAdapter, HistoryOptionsPatch, Language,
     SettingsStore, TaskbarMonitorPatch, Theme, ThresholdsPatch, TrayIcon, TrayMenu, Unsaved,
+    WindowOption,
 };
 use crate::tasks::TaskError;
 
@@ -728,6 +729,18 @@ pub fn set_whats_new(store: &SettingsStore, enabled: bool) -> Result<(), String>
 pub fn set_update_notify(store: &SettingsStore, enabled: bool) -> Result<(), String> {
     store
         .update(|s| s.update_notify = enabled)
+        .map_err(|e| os_message::io_error(&e))?;
+    Ok(())
+}
+
+/// Turns one window-manager switch on or off.
+pub fn set_window_option(
+    store: &SettingsStore,
+    option: WindowOption,
+    enabled: bool,
+) -> Result<(), String> {
+    store
+        .update(|s| s.window.set(option, enabled))
         .map_err(|e| os_message::io_error(&e))?;
     Ok(())
 }

@@ -53,7 +53,12 @@
   "resume": "繼續重新整理",
   "window": {
     "onTop": "置頂顯示",
-    "onTopOff": "取消置頂顯示"
+    "onTopOff": "取消置頂顯示",
+    "altWheel": "Alt+滾輪縮放",
+    "altArrows": "Alt+方向鍵貼邊",
+    "altDigits": "Alt+數字 / 九宮格定位",
+    "dragSnap": "拖曳吸附",
+    "animate": "擺放動畫"
   },
   "more": {
     "label": "更多動作",

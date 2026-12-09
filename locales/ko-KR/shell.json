@@ -53,7 +53,12 @@
   "resume": "새로 고침 재개",
   "window": {
     "onTop": "항상 위에 표시",
-    "onTopOff": "항상 위에 표시 해제"
+    "onTopOff": "항상 위에 표시 해제",
+    "altWheel": "Alt+휠 확대/축소",
+    "altArrows": "Alt+방향키로 가장자리 맞춤",
+    "altDigits": "Alt+숫자 / 숫자 키패드 배치",
+    "dragSnap": "드래그 스냅",
+    "animate": "배치 애니메이션"
   },
   "more": {
     "label": "추가 작업",

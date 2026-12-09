@@ -53,7 +53,12 @@
   "resume": "Reanudar actualizaciones",
   "window": {
     "onTop": "Siempre visible",
-    "onTopOff": "Desactivar siempre visible"
+    "onTopOff": "Desactivar siempre visible",
+    "altWheel": "Zoom con Alt + rueda",
+    "altArrows": "Alt + flechas para acoplar",
+    "altDigits": "Alt + número / teclado numérico",
+    "dragSnap": "Ajuste al arrastrar",
+    "animate": "Animación de colocación"
   },
   "more": {
     "label": "Más acciones",

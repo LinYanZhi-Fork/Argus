@@ -53,7 +53,12 @@
   "resume": "Güncellemeleri sürdür",
   "window": {
     "onTop": "Her zaman üstte",
-    "onTopOff": "Her zaman üstte'yi kapat"
+    "onTopOff": "Her zaman üstte'yi kapat",
+    "altWheel": "Alt + tekerlek yakınlaştırma",
+    "altArrows": "Alt + yön tuşlarıyla yaslama",
+    "altDigits": "Alt + sayı / sayısal tuş takımı",
+    "dragSnap": "Sürüklerken yapışma",
+    "animate": "Yerleştirme animasyonu"
   },
   "more": {
     "label": "Diğer eylemler",

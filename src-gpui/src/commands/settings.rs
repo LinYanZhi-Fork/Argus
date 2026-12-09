@@ -174,6 +174,16 @@ pub fn ai_access_status(app: &Host) -> argus_app::automation::AccessStatus {
     crate::automation::status(app)
 }
 
+/// Turns one window-manager switch on or off and answers with the settings.
+pub fn set_window_option(
+    app: &Host,
+    option: crate::settings::WindowOption,
+    enabled: bool,
+) -> Result<SettingsView, String> {
+    app_commands::set_window_option(app.settings(), option, enabled)?;
+    Ok(settings_view(app))
+}
+
 /// The tray icon's look, its hover card and what a right click opens; each
 /// one given changes, and the icon follows at once.
 pub fn set_tray(

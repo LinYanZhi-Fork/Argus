@@ -53,7 +53,12 @@
   "resume": "Reprendre l’actualisation",
   "window": {
     "onTop": "Toujours au premier plan",
-    "onTopOff": "Ne plus garder au premier plan"
+    "onTopOff": "Ne plus garder au premier plan",
+    "altWheel": "Zoom Alt + molette",
+    "altArrows": "Alt + flèches pour aligner",
+    "altDigits": "Alt + chiffre / pavé numérique",
+    "dragSnap": "Aimantation au glisser",
+    "animate": "Animation de placement"
   },
   "more": {
     "label": "Autres actions",

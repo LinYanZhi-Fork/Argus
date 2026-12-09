@@ -53,7 +53,12 @@
   "resume": "Retomar atualizações",
   "window": {
     "onTop": "Sempre no topo",
-    "onTopOff": "Desativar sempre no topo"
+    "onTopOff": "Desativar sempre no topo",
+    "altWheel": "Zoom com Alt + roda",
+    "altArrows": "Alt + setas para encaixar",
+    "altDigits": "Alt + número / teclado numérico",
+    "dragSnap": "Encaixe ao arrastar",
+    "animate": "Animação de posicionamento"
   },
   "more": {
     "label": "Mais ações",

@@ -53,7 +53,12 @@
   "resume": "Aktualisierung fortsetzen",
   "window": {
     "onTop": "Immer im Vordergrund",
-    "onTopOff": "Nicht mehr im Vordergrund halten"
+    "onTopOff": "Nicht mehr im Vordergrund halten",
+    "altWheel": "Alt + Mausrad zoomt",
+    "altArrows": "Alt + Pfeiltasten docken an",
+    "altDigits": "Alt + Zahl / Ziffernblock platziert",
+    "dragSnap": "Beim Ziehen andocken",
+    "animate": "Platzierungsanimation"
   },
   "more": {
     "label": "Weitere Aktionen",

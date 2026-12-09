@@ -199,6 +199,63 @@ pub enum UpdateRoute {
     Proxy,
 }
 
+/// One window-manager switch the user can turn on or off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WindowOption {
+    AltWheel,
+    AltArrows,
+    AltDigits,
+    DragSnap,
+    Animate,
+}
+
+/// Window-manager shortcuts and placement effects. All start on, matching
+/// the window manager's defaults; the interface only draws them for now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WindowOptions {
+    pub alt_wheel: bool,
+    pub alt_arrows: bool,
+    pub alt_digits: bool,
+    pub drag_snap: bool,
+    pub animate: bool,
+}
+
+impl Default for WindowOptions {
+    fn default() -> Self {
+        Self {
+            alt_wheel: true,
+            alt_arrows: true,
+            alt_digits: true,
+            drag_snap: true,
+            animate: true,
+        }
+    }
+}
+
+impl WindowOptions {
+    pub fn get(self, option: WindowOption) -> bool {
+        match option {
+            WindowOption::AltWheel => self.alt_wheel,
+            WindowOption::AltArrows => self.alt_arrows,
+            WindowOption::AltDigits => self.alt_digits,
+            WindowOption::DragSnap => self.drag_snap,
+            WindowOption::Animate => self.animate,
+        }
+    }
+
+    pub fn set(&mut self, option: WindowOption, enabled: bool) {
+        match option {
+            WindowOption::AltWheel => self.alt_wheel = enabled,
+            WindowOption::AltArrows => self.alt_arrows = enabled,
+            WindowOption::AltDigits => self.alt_digits = enabled,
+            WindowOption::DragSnap => self.drag_snap = enabled,
+            WindowOption::Animate => self.animate = enabled,
+        }
+    }
+}
+
 /// Groups of settings in it (the monitors, what history records) are saved
 /// without their defaults too: their structs read a missing field as its
 /// default (`#[serde(default)]`).
@@ -277,6 +334,8 @@ pub struct Settings {
     /// Which graphics card draws the interface while `hardware_acceleration` is on.
     #[serde(deserialize_with = "lenient_monitor")]
     pub graphics_adapter: GraphicsAdapter,
+    /// Window-manager shortcuts and placement effects.
+    pub window: WindowOptions,
 }
 
 impl Default for Settings {
@@ -315,6 +374,7 @@ impl Default for Settings {
             whats_new: true,
             hardware_acceleration: true,
             graphics_adapter: GraphicsAdapter::default(),
+            window: WindowOptions::default(),
         }
     }
 }
@@ -478,6 +538,20 @@ fn lenient_hotkey<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::E
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn window_options_start_on_and_round_trip() {
+        let mut options = WindowOptions::default();
+        assert!(options.get(WindowOption::AltWheel));
+        options.set(WindowOption::AltWheel, false);
+        assert!(!options.get(WindowOption::AltWheel));
+        let json = serde_json::to_value(options).unwrap();
+        assert_eq!(json["altWheel"], false);
+        let read: WindowOptions =
+            serde_json::from_value(serde_json::json!({"animate": false})).unwrap();
+        assert!(!read.animate);
+        assert!(read.alt_wheel);
+    }
 
     #[test]
     fn failed_save_does_not_enable_kernel_sensors_in_memory() {

@@ -11,6 +11,7 @@ use crate::hotkey::HotkeyError;
 use crate::settings::{
     DesktopMonitorPatch, GraphicsAdapter, HistoryOptionsPatch, Language, SettingsView,
     TaskbarMonitorPatch, Theme, ThresholdsPatch, TrayIcon, TrayMenu, UpdateChannel, UpdateRoute,
+    WindowOption,
 };
 use crate::tasks::{TaskError, TaskOptions};
 use crate::updater::{InstallError, UpdateStatus};
@@ -581,6 +582,10 @@ pub enum AppCommand {
     SetAiAccess {
         enabled: bool,
     },
+    SetWindowOption {
+        option: WindowOption,
+        enabled: bool,
+    },
     AiAccessStatus,
     SetTray {
         icon: Option<TrayIcon>,
@@ -1067,6 +1072,7 @@ impl AppCommand {
             Self::NoteVersionSeen => "note_version_seen",
             Self::SetCloseToTray { .. } => "set_close_to_tray",
             Self::SetAiAccess { .. } => "set_ai_access",
+            Self::SetWindowOption { .. } => "set_window_option",
             Self::AiAccessStatus => "ai_access_status",
             Self::SetTray { .. } => "set_tray",
             Self::SetDesktopMonitor(_) => "set_desktop_monitor",
@@ -1483,6 +1489,9 @@ impl AppCommand {
             | Self::SetHotkeyEnabled { enabled }
             | Self::SetAutostart { enabled }
             | Self::SetHistoryEnabled { enabled } => json!({ "enabled": enabled }),
+            Self::SetWindowOption { option, enabled } => {
+                json!({ "option": option, "enabled": enabled })
+            }
             Self::SetKernelSensors { enabled, replace } => {
                 json!({ "enabled": enabled, "replace": replace })
             }

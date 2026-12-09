@@ -53,7 +53,12 @@
   "resume": "更新を再開",
   "window": {
     "onTop": "常に手前に表示",
-    "onTopOff": "常に手前に表示を解除"
+    "onTopOff": "常に手前に表示を解除",
+    "altWheel": "Alt+ホイールで拡大縮小",
+    "altArrows": "Alt+方向キーで端に寄せる",
+    "altDigits": "Alt+数字 / テンキーで配置",
+    "dragSnap": "ドラッグ吸着",
+    "animate": "配置アニメーション"
   },
   "more": {
     "label": "その他の操作",
