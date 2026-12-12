@@ -298,6 +298,22 @@ fn overview(sources: &dyn Sources) -> Result<Value, Refused> {
             "packageCelsius": round_opt(sensors.and_then(|s| s.package_celsius)),
             "packageWatts": round_opt(hardware.power.package.or(sensors.and_then(|s| s.package_watts))),
             "thermalThrottling": sensors.and_then(|s| s.thermal_throttling),
+            // Board fans come from the privileged service's Super I/O readings;
+            // an empty list means the service is not installed or the board has
+            // no fan header this program can count.
+            "boardFans": sensors
+                .map(|s| {
+                    s.board_fans
+                        .iter()
+                        .map(|fan| {
+                            json!({
+                                "channel": fan.channel,
+                                "rpm": fan.rpm.round() as i64,
+                            })
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default(),
         },
         "memory": {
             "totalMiB": mib(system.mem_total),

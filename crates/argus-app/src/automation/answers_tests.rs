@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use argus_core::hardware::{NicInfo, NicStats};
+use argus_core::hardware::{CpuFanReading, CpuSensors, NicInfo, NicStats};
 use argus_core::process::ProcessRow;
 use argus_core::services::ServiceInfo;
 use argus_core::sessions::LogonSession;
@@ -699,4 +699,35 @@ fn an_empty_history_folder_answers_with_nothing_recorded() {
         Refusal::Unavailable
     );
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Board fans are answered in whole RPM per channel, so an AI client can tell
+/// which header is spinning without decoding the service's raw readings.
+#[test]
+fn overview_reports_board_fan_rpm_per_channel() {
+    let mut snapshot = Snapshot {
+        timestamp: NOW - 500,
+        ..Default::default()
+    };
+    snapshot.hardware.cpu_sensors = Some(CpuSensors {
+        board_fans: vec![CpuFanReading {
+            channel: 3,
+            rpm: 1_234.6,
+        }],
+        ..Default::default()
+    });
+    let fake = Fake {
+        snapshot: Some(Arc::new(snapshot)),
+        history: None,
+        services: Ok(Vec::new()),
+        startup: Vec::new(),
+        folders: Vec::new(),
+    };
+    let overview = ask(&fake, Query::Overview).unwrap();
+    assert_eq!(overview["cpu"]["boardFans"][0]["channel"], 3);
+    assert_eq!(overview["cpu"]["boardFans"][0]["rpm"], 1_235);
+    assert_eq!(
+        ask(&machine(), Query::Overview).unwrap()["cpu"]["boardFans"],
+        serde_json::json!([])
+    );
 }
