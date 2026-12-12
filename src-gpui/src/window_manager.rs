@@ -15,7 +15,9 @@ use std::time::Duration;
 use argus_app::settings::WindowOptions;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::core::BOOL;
-use windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Dwm::{
+    DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute,
+};
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
 };
@@ -26,11 +28,11 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, EnumWindows, GA_ROOT, GWL_EXSTYLE, GetAncestor, GetClassNameW,
-    GetForegroundWindow, GetMessageW, GetWindowLongPtrW, GetWindowRect, GetWindowTextLengthW,
-    IsIconic, IsWindowVisible, IsZoomed, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SetWindowPos,
-    SetWindowsHookExW, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, SWP_NOACTIVATE,
-    SWP_NOZORDER, WS_EX_TOOLWINDOW,
+    GetForegroundWindow, GetMessageW, GetWindowLongPtrW, GetWindowRect, IsIconic, IsWindowVisible,
+    IsZoomed, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, SetWindowPos, SetWindowsHookExW,
+    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
+    WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, SWP_NOACTIVATE, SWP_NOZORDER,
+    WS_EX_TOOLWINDOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
 
@@ -411,10 +413,15 @@ struct Drag {
     start_x: i32,
     start_y: i32,
     frame: (i32, i32, i32, i32),
+    /// Visible bounds and the DWM frame around them: snapping targets the
+    /// part the user sees, not the invisible resize border.
+    visible: (i32, i32, i32, i32),
+    offsets: (i32, i32, i32, i32),
     resize: u8,
     generation: u64,
-    anchors_x: Vec<i32>,
-    anchors_y: Vec<i32>,
+    candidates: Vec<(i32, i32, i32, i32)>,
+    anchor_x: Option<i32>,
+    anchor_y: Option<i32>,
 }
 
 enum DragRequest {
@@ -426,6 +433,10 @@ const RIGHT: u8 = 2;
 const TOP: u8 = 4;
 const BOTTOM: u8 = 8;
 const SNAP: i32 = 8;
+/// Once snapped, the window stays on the anchor until the pointer moves this
+/// far from it; without the hysteresis the next few pixels unsnap and snap
+/// again, which looks like snapping "not working".
+const SNAP_ESCAPE: i32 = 30;
 
 static DRAG: Mutex<Option<Drag>> = Mutex::new(None);
 static DRAG_TX: OnceLock<Sender<DragRequest>> = OnceLock::new();
@@ -453,15 +464,22 @@ fn begin_drag(point: POINT, resize: bool) -> bool {
         let Some((left, top, right, bottom)) = frame(hwnd) else {
             return false;
         };
+        let visible = visible_bounds(hwnd).unwrap_or((left, top, right, bottom));
+        let offsets = (
+            visible.0 - left,
+            visible.1 - top,
+            right - (visible.0 + visible.2),
+            bottom - (visible.1 + visible.3),
+        );
         let direction = if resize {
             resize_direction(point, (left, top, right, bottom))
         } else {
             0
         };
-        let (anchors_x, anchors_y) = if direction == 0 {
-            snap_anchors(hwnd, right - left, bottom - top)
+        let candidates = if direction == 0 && SNAP_WINDOW.load(Ordering::Relaxed) {
+            collect_candidates(hwnd)
         } else {
-            (Vec::new(), Vec::new())
+            Vec::new()
         };
         let generation = MOTION.fetch_add(1, Ordering::Relaxed) + 1;
         *DRAG.lock().unwrap() = Some(Drag {
@@ -469,10 +487,13 @@ fn begin_drag(point: POINT, resize: bool) -> bool {
             start_x: point.x,
             start_y: point.y,
             frame: (left, top, right, bottom),
+            visible,
+            offsets,
             resize: direction,
             generation,
-            anchors_x,
-            anchors_y,
+            candidates,
+            anchor_x: None,
+            anchor_y: None,
         });
         true
     }
@@ -489,8 +510,8 @@ fn update_drag(point: POINT) {
     };
     if let Some(sender) = DRAG_TX.get() {
         let _ = sender.send(DragRequest::Update { point, generation });
-    } else if let Some(drag) = DRAG.lock().unwrap().clone() {
-        apply_drag(point, &drag);
+    } else if let Some(mut drag) = DRAG.lock().unwrap().clone() {
+        apply_drag(point, &mut drag);
     }
 }
 
@@ -500,26 +521,59 @@ fn drag_worker(receiver: Receiver<DragRequest>) {
         while let Ok(next) = receiver.try_recv() {
             latest = next;
         }
-        if let DragRequest::Update { point, generation } = latest
-            && let Some(drag) = DRAG.lock().unwrap().clone()
-            && drag.generation == generation
-        {
-            apply_drag(point, &drag);
+        if let DragRequest::Update { point, generation } = latest {
+            let drag = DRAG.lock().unwrap().clone();
+            if let Some(mut drag) = drag
+                && drag.generation == generation
+            {
+                apply_drag(point, &mut drag);
+                let mut current = DRAG.lock().unwrap();
+                if let Some(current) = current.as_mut()
+                    && current.generation == generation
+                {
+                    current.anchor_x = drag.anchor_x;
+                    current.anchor_y = drag.anchor_y;
+                }
+            }
         }
         thread::sleep(DRAG_INTERVAL);
     }
 }
 
-fn apply_drag(point: POINT, drag: &Drag) {
+fn apply_drag(point: POINT, drag: &mut Drag) {
     let hwnd = HWND(drag.hwnd as *mut _);
     let dx = point.x - drag.start_x;
     let dy = point.y - drag.start_y;
     let (left, top, right, bottom) = drag.frame;
     if drag.resize == 0 {
-        let x = snap_to(left + dx, &drag.anchors_x);
-        let y = snap_to(top + dy, &drag.anchors_y);
-        if x != left || y != top {
-            set_frame(hwnd, (x, y, right - left, bottom - top));
+        let (vx, vy, vw, vh) = drag.visible;
+        let (vx, vy) = (vx + dx, vy + dy);
+        let mut anchors_x = Vec::new();
+        let mut anchors_y = Vec::new();
+        if SNAP_SCREEN.load(Ordering::Relaxed)
+            && let Some(work) = work_area(hwnd)
+        {
+            anchors_x.extend([work.left, work.right - vw]);
+            anchors_y.extend([work.top, work.bottom - vh]);
+        }
+        if SNAP_WINDOW.load(Ordering::Relaxed) {
+            for (cl, ct, cr, cb) in &drag.candidates {
+                if vy <= *cb && *ct <= vy + vh {
+                    anchors_x.extend([*cr, *cl - vw, *cl, *cr - vw]);
+                }
+                if vx <= *cr && *cl <= vx + vw {
+                    anchors_y.extend([*cb, *ct - vh, *ct, *cb - vh]);
+                }
+            }
+        }
+        let anchor_x = pick_anchor(vx, drag.anchor_x, &anchors_x);
+        let anchor_y = pick_anchor(vy, drag.anchor_y, &anchors_y);
+        drag.anchor_x = anchor_x;
+        drag.anchor_y = anchor_y;
+        let target_x = anchor_x.unwrap_or(vx) - drag.offsets.0;
+        let target_y = anchor_y.unwrap_or(vy) - drag.offsets.1;
+        if target_x != left || target_y != top {
+            set_frame(hwnd, (target_x, target_y, right - left, bottom - top));
         }
         return;
     }
@@ -555,9 +609,9 @@ fn apply_drag(point: POINT, drag: &Drag) {
 
 fn end_drag(point: Option<POINT>) {
     if let Some(point) = point
-        && let Some(drag) = DRAG.lock().unwrap().clone()
+        && let Some(mut drag) = DRAG.lock().unwrap().clone()
     {
-        apply_drag(point, &drag);
+        apply_drag(point, &mut drag);
     }
     *DRAG.lock().unwrap() = None;
 }
@@ -590,72 +644,100 @@ fn resize_direction(point: POINT, frame: (i32, i32, i32, i32)) -> u8 {
     direction
 }
 
-fn snap_to(value: i32, anchors: &[i32]) -> i32 {
-    anchors
-        .iter()
-        .copied()
-        .filter(|anchor| (value - anchor).abs() <= SNAP)
-        .min_by_key(|anchor| (value - anchor).abs())
-        .unwrap_or(value)
-}
-
-/// Edges to snap against: the monitor's work area when the screen switch is
-/// on, and every other visible top-level window when the window switch is on.
-fn snap_anchors(hwnd: HWND, width: i32, height: i32) -> (Vec<i32>, Vec<i32>) {
-    let mut xs = Vec::new();
-    let mut ys = Vec::new();
-    if SNAP_SCREEN.load(Ordering::Relaxed)
-        && let Some(work) = work_area(hwnd)
+/// Keeps an already reached anchor until the pointer escapes its 30 px
+/// hysteresis, otherwise picks the nearest anchor within 8 px.
+fn pick_anchor(pos: i32, current: Option<i32>, anchors: &[i32]) -> Option<i32> {
+    if let Some(anchor) = current
+        && (pos - anchor).abs() <= SNAP_ESCAPE
     {
-        xs.extend([work.left, work.right - width]);
-        ys.extend([work.top, work.bottom - height]);
+        return Some(anchor);
     }
-    if SNAP_WINDOW.load(Ordering::Relaxed) {
-        let mut state = EnumAnchors {
-            skip: hwnd,
-            rects: Vec::new(),
-        };
-        unsafe {
-            let _ = EnumWindows(
-                Some(collect_window),
-                LPARAM((&raw mut state) as *mut _ as isize),
-            );
-        }
-        for (left, top, right, bottom) in state.rects {
-            xs.extend([left, right - width, right, left - width]);
-            ys.extend([top, bottom - height, bottom, top - height]);
+    let mut best = None;
+    let mut best_distance = SNAP + 1;
+    for &anchor in anchors {
+        let distance = (pos - anchor).abs();
+        if distance <= SNAP && distance < best_distance {
+            best = Some(anchor);
+            best_distance = distance;
         }
     }
-    xs.sort_unstable();
-    xs.dedup();
-    ys.sort_unstable();
-    ys.dedup();
-    (xs, ys)
+    best
 }
 
-struct EnumAnchors {
+struct EnumCandidates {
     skip: HWND,
     rects: Vec<(i32, i32, i32, i32)>,
 }
 
+/// The visible rectangles of the other top-level windows, cached when a
+/// move begins. A titleless but visible app window still counts; cloaked
+/// windows, tool windows and the shell do not.
+fn collect_candidates(skip: HWND) -> Vec<(i32, i32, i32, i32)> {
+    let mut state = EnumCandidates {
+        skip,
+        rects: Vec::new(),
+    };
+    unsafe {
+        let _ = EnumWindows(
+            Some(collect_window),
+            LPARAM((&raw mut state) as *mut _ as isize),
+        );
+    }
+    state.rects
+}
+
 unsafe extern "system" fn collect_window(hwnd: HWND, lparam: LPARAM) -> BOOL {
-    let state = unsafe { &mut *(lparam.0 as *mut EnumAnchors) };
+    let state = unsafe { &mut *(lparam.0 as *mut EnumCandidates) };
     if hwnd == state.skip
         || !unsafe { IsWindowVisible(hwnd) }.as_bool()
         || unsafe { IsIconic(hwnd) }.as_bool()
         || is_shell_window(hwnd)
-        || unsafe { GetWindowTextLengthW(hwnd) } == 0
+        || is_cloaked(hwnd)
         || (unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW.0) != 0
     {
         return BOOL(1);
     }
-    if let Some((left, top, right, bottom)) = frame(hwnd)
-        && right - left >= 80
-        && bottom - top >= 60
+    if let Some((left, top, width, height)) = visible_bounds(hwnd)
+        && width >= 80
+        && height >= 40
     {
-        state.rects.push((left, top, right, bottom));
+        state.rects.push((left, top, left + width, top + height));
     }
     BOOL(1)
+}
+
+fn visible_bounds(hwnd: HWND) -> Option<(i32, i32, i32, i32)> {
+    let mut rect = RECT::default();
+    let dwm = unsafe {
+        DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_EXTENDED_FRAME_BOUNDS,
+            (&raw mut rect).cast(),
+            std::mem::size_of::<RECT>() as u32,
+        )
+    }
+    .is_ok()
+        && rect.right > rect.left
+        && rect.bottom > rect.top;
+    if !dwm {
+        unsafe { GetWindowRect(hwnd, &mut rect) }.ok()?;
+    }
+    (rect.right > rect.left && rect.bottom > rect.top)
+        .then_some((rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top))
+}
+
+fn is_cloaked(hwnd: HWND) -> bool {
+    let mut cloaked = 0u32;
+    unsafe {
+        DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAKED,
+            (&raw mut cloaked).cast(),
+            std::mem::size_of::<u32>() as u32,
+        )
+    }
+    .is_ok()
+        && cloaked != 0
 }
 
 fn frame(hwnd: HWND) -> Option<(i32, i32, i32, i32)> {
@@ -671,28 +753,15 @@ fn frame(hwnd: HWND) -> Option<(i32, i32, i32, i32)> {
 
 /// The invisible DWM frame around a window's visible bounds.
 fn frame_offsets(hwnd: HWND, frame: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
-    let mut visible = RECT::default();
-    let dwm = unsafe {
-        DwmGetWindowAttribute(
-            hwnd,
-            DWMWA_EXTENDED_FRAME_BOUNDS,
-            (&raw mut visible).cast(),
-            std::mem::size_of::<RECT>() as u32,
-        )
-    }
-    .is_ok()
-        && visible.right > visible.left
-        && visible.bottom > visible.top;
-    if dwm {
-        (
-            visible.left - frame.0,
-            visible.top - frame.1,
-            frame.2 - visible.right,
-            frame.3 - visible.bottom,
-        )
-    } else {
-        (0, 0, 0, 0)
-    }
+    let Some((left, top, width, height)) = visible_bounds(hwnd) else {
+        return (0, 0, 0, 0);
+    };
+    (
+        left - frame.0,
+        top - frame.1,
+        frame.2 - (left + width),
+        frame.3 - (top + height),
+    )
 }
 
 fn work_area(hwnd: HWND) -> Option<RECT> {
@@ -725,7 +794,7 @@ fn is_shell_window(hwnd: HWND) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{edge_frame, grid_frame, snap_to, target_frame};
+    use super::{edge_frame, grid_frame, pick_anchor, target_frame};
     use windows::Win32::Foundation::RECT;
 
     const WORK: RECT = RECT {
@@ -787,9 +856,16 @@ mod tests {
 
     #[test]
     fn snapping_uses_the_nearest_edge_within_the_threshold() {
-        assert_eq!(snap_to(103, &[100, 200]), 100);
-        assert_eq!(snap_to(190, &[100, 200]), 190);
-        assert_eq!(snap_to(195, &[100, 200]), 200);
-        assert_eq!(snap_to(500, &[]), 500);
+        assert_eq!(pick_anchor(103, None, &[100, 200]), Some(100));
+        assert_eq!(pick_anchor(190, None, &[100, 200]), None);
+        assert_eq!(pick_anchor(195, None, &[100, 200]), Some(200));
+        assert_eq!(pick_anchor(500, None, &[]), None);
+    }
+
+    #[test]
+    fn a_snapped_edge_holds_until_the_pointer_escapes() {
+        assert_eq!(pick_anchor(120, Some(100), &[100, 200]), Some(100));
+        assert_eq!(pick_anchor(131, Some(100), &[100, 200]), None);
+        assert_eq!(pick_anchor(190, Some(200), &[100, 200]), Some(200));
     }
 }
