@@ -424,8 +424,9 @@ struct Drag {
     anchor_y: Option<i32>,
 }
 
-enum DragRequest {
-    Update { point: POINT, generation: u64 },
+struct DragRequest {
+    point: POINT,
+    generation: u64,
 }
 
 const LEFT: u8 = 1;
@@ -509,7 +510,7 @@ fn update_drag(point: POINT) {
         return;
     };
     if let Some(sender) = DRAG_TX.get() {
-        let _ = sender.send(DragRequest::Update { point, generation });
+        let _ = sender.send(DragRequest { point, generation });
     } else if let Some(mut drag) = DRAG.lock().unwrap().clone() {
         apply_drag(point, &mut drag);
     }
@@ -521,19 +522,18 @@ fn drag_worker(receiver: Receiver<DragRequest>) {
         while let Ok(next) = receiver.try_recv() {
             latest = next;
         }
-        if let DragRequest::Update { point, generation } = latest {
-            let drag = DRAG.lock().unwrap().clone();
-            if let Some(mut drag) = drag
-                && drag.generation == generation
+        let DragRequest { point, generation } = latest;
+        let drag = DRAG.lock().unwrap().clone();
+        if let Some(mut drag) = drag
+            && drag.generation == generation
+        {
+            apply_drag(point, &mut drag);
+            let mut current = DRAG.lock().unwrap();
+            if let Some(current) = current.as_mut()
+                && current.generation == generation
             {
-                apply_drag(point, &mut drag);
-                let mut current = DRAG.lock().unwrap();
-                if let Some(current) = current.as_mut()
-                    && current.generation == generation
-                {
-                    current.anchor_x = drag.anchor_x;
-                    current.anchor_y = drag.anchor_y;
-                }
+                current.anchor_x = drag.anchor_x;
+                current.anchor_y = drag.anchor_y;
             }
         }
         thread::sleep(DRAG_INTERVAL);
